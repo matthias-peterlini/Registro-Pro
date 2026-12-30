@@ -7,6 +7,7 @@ class Capture(val url: String, val contentType: String, val body: String)
 
 enum class Kind { GRADE, HOMEWORK, TEST, EVENT }
 
+@Serializable
 data class Item(
     val kind: Kind,
     val subject: String?,

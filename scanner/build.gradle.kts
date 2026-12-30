@@ -1,11 +1,12 @@
 plugins {
-    kotlin("multiplatform") version "2.3.0"
-    kotlin("plugin.serialization") version "2.3.0"
+    kotlin("multiplatform")
+    kotlin("plugin.serialization")
 }
 
 kotlin {
     jvmToolchain(21)
-    jvm()
+    // Java 11: questo motore gira anche dentro l'app Android.
+    jvm { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11) } }
     if (System.getProperty("os.name").startsWith("Mac")) {
         listOf(iosArm64(), iosSimulatorArm64()).forEach {
             it.binaries.framework { baseName = "Scanner"; isStatic = true }

@@ -67,10 +67,6 @@ internal class Extractor(private val dates: Dates) {
             }
         }
 
-        /** Chiavi che sono dati ("2026-12-03", "Matematica", un id) e non struttura. */
-        private fun isData(k: String) =
-            !Regex("[A-Za-z_][A-Za-z0-9_]{0,39}").matches(k) || Regex("\\d{3}").containsMatchIn(k) || Subjects.isKnown(k)
-
         private fun keyContext(k: String) = when {
             dates.whole(k) != null -> mapOf(CTX_DATE to k)
             Subjects.isKnown(k) -> mapOf(CTX_SUBJECT to k)
@@ -191,6 +187,10 @@ internal class Extractor(private val dates: Dates) {
         fun clean(s: String) = s.replace(Regex("[\\s\\u00a0]+"), " ").trim()
     }
 }
+
+/** Chiavi JSON che sono dati ("2026-12-03", "Matematica", un id) e non struttura. */
+internal fun isData(k: String) =
+    !Regex("[A-Za-z_][A-Za-z0-9_]{0,39}").matches(k) || Regex("\\d{3}").containsMatchIn(k) || Subjects.isKnown(k)
 
 /** Intestazioni di colonna ricondotte a un vocabolario fisso; le altre diventano "?". */
 internal object Labels {

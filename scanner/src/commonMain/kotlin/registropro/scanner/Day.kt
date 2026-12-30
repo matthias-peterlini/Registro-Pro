@@ -1,6 +1,9 @@
 package registropro.scanner
 
+import kotlinx.serialization.Serializable
+
 /** Una data del calendario, senza orario. */
+@Serializable
 data class Day(val year: Int, val month: Int, val day: Int) : Comparable<Day> {
     override fun compareTo(other: Day) = compareValuesBy(this, other, Day::year, Day::month, Day::day)
     override fun toString() =

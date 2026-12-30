@@ -7,8 +7,14 @@
 Incolli il link, fai login, e l'app capisce da sola dove sono voti, compiti e verifiche.
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
-![Android](https://img.shields.io/badge/Android-in_lavorazione-3DDC84?logo=android&logoColor=white)
+![Android](https://img.shields.io/badge/Android-prima_versione-3DDC84?logo=android&logoColor=white)
 ![iPhone](https://img.shields.io/badge/iPhone-in_programma-000000?logo=apple&logoColor=white)
+
+<br><br>
+
+<img src="docs/oggi.png" width="30%" alt="Schermata Oggi: media, prossima verifica e compiti"> <img src="docs/voti.png" width="30%" alt="Schermata Voti: media di ogni materia"> <img src="docs/oggi-scuro.png" width="30%" alt="Schermata Oggi con tema scuro">
+
+<sub>Schermate con dati inventati</sub>
 
 </div>
 
@@ -35,7 +41,7 @@ flowchart LR
 | | Pezzo | Stato |
 |---|---|---|
 | 🔍 | Scanner per voti, compiti e verifiche | ✅ Funziona sui registri di prova |
-| 🤖 | App Android, Material 3 | 🚧 In lavorazione |
+| 🤖 | App Android, Material 3 | 🧪 Prima versione, da provare |
 | 🍎 | App iPhone, Liquid Glass | 📋 In programma |
 | 🌍 | Prova su registri veri | 📋 In programma |
 
@@ -50,19 +56,32 @@ flowchart LR
 - **Impara i codici**: scopre da solo che `tipo: 2` vuol dire "verifica"
 - **Non si inventa niente**: segnala i dati dubbi e le righe che non riesce a leggere
 
+## 📱 Cosa fa l'app
+
+- **Trova da sola le pagine**: dopo il login segue i link di voti e agenda, mai quelli che modificano qualcosa
+- **Ti chiede conferma** prima di fidarsi di quello che ha letto
+- **Oggi**: media, prossima verifica, compiti in arrivo e ultimi voti
+- **Che voto mi serve?** Scegli la media che vuoi e ti dice quanto prendere
+- **Tema chiaro e scuro**
+
 ## 🔒 Privacy
 
+- Voti e compiti restano sul telefono, l'app non ha un server
+- L'app non salva la password
 - Il login avviene nella pagina ufficiale del registro
 - La mappa imparata descrive solo la struttura delle pagine, non voti, materie o testi
 - Sola lettura: niente viene modificato nel registro
 
 ## 🛠️ Provalo
 
-Serve Java 21.
+Servono Java 21 e l'SDK Android 36.
 
 ```bash
-./gradlew :scanner:jvmTest
+./gradlew :app:assembleDebug   # crea l'APK in app/build/outputs/apk/debug
+./gradlew :scanner:jvmTest :app:testDebugUnitTest
 ```
+
+Nell'app c'è **Prova con dati inventati**, per vederla senza un registro.
 
 I test usano quattro registri finti molto diversi, con due studenti inventati ciascuno: lo scanner impara
 sul primo e deve leggere correttamente il secondo. Si rigenerano con `python3 tools/genera_registri_finti.py`.
@@ -80,6 +99,7 @@ sul primo e deve leggere correttamente il secondo. Si rigenerano con `python3 to
 ## 📁 Struttura
 
 ```
+app/       l'app Android, in Jetpack Compose
 scanner/   il motore, in Kotlin Multiplatform
 tools/     generatore dei registri finti
 ```
