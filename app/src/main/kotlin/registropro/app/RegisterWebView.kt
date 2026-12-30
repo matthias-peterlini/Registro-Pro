@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.webkit.CookieManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -52,6 +53,13 @@ class RegisterWebView(context: Context, private val model: AppModel) : WebView(c
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; model.onPage(url) }
         override fun onPageFinished(view: WebView, url: String) = model.onPageDone()
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { page = url }
+
+        /** Senza questo, se Android chiude la pagina per liberare memoria si porta dietro tutta l'app. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            model.back()
+            model.message = "La pagina del registro si è chiusa. Riaprila e riprova."
+            return true
+        }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (request.isForMainFrame) model.message = "La pagina non si apre: controlla il link e la connessione."
