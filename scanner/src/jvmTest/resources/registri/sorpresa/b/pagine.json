@@ -1,0 +1,17 @@
+[
+ {
+  "url": "https://sorpresa.example/app/home",
+  "contentType": "text/html",
+  "file": "0.html"
+ },
+ {
+  "url": "https://sorpresa.example/app/voti",
+  "contentType": "text/html",
+  "file": "1.html"
+ },
+ {
+  "url": "https://sorpresa.example/app/planner",
+  "contentType": "text/html",
+  "file": "2.html"
+ }
+]

@@ -1,1 +1,95 @@
-# Registro-Pro
+<div align="center">
+
+# 📚 Registro-Pro
+
+**Il tuo registro elettronico, finalmente bello.**
+
+Incolli il link, fai login, e l'app capisce da sola dove sono voti, compiti e verifiche.
+
+![Kotlin](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-in_lavorazione-3DDC84?logo=android&logoColor=white)
+![iPhone](https://img.shields.io/badge/iPhone-in_programma-000000?logo=apple&logoColor=white)
+
+</div>
+
+---
+
+## 💡 L'idea
+
+Ogni scuola ha il suo registro, e quasi nessuno è piacevole da usare. Registro-Pro non è un altro
+registro: è un'app che si mette **sopra quello che hai già**.
+
+Invece di scrivere a mano un collegamento per ogni registro d'Italia, uno **scanner** guarda le pagine
+e impara la loro struttura.
+
+```mermaid
+flowchart LR
+    A[🔗 Incolli il link] --> B[🔐 Login nella<br/>pagina ufficiale]
+    B --> C[🔍 Lo scanner impara<br/>la struttura]
+    C --> D[✅ Confermi:<br/>sono i tuoi voti?]
+    D --> E[✨ Interfaccia pulita]
+```
+
+## 🚦 A che punto siamo
+
+| | Pezzo | Stato |
+|---|---|---|
+| 🔍 | Scanner per voti, compiti e verifiche | ✅ Funziona sui registri di prova |
+| 🤖 | App Android, Material 3 | 🚧 In lavorazione |
+| 🍎 | App iPhone, Liquid Glass | 📋 In programma |
+| 🌍 | Prova su registri veri | 📋 In programma |
+
+> [!NOTE]
+> Il progetto è all'inizio: lo scanner non è ancora stato provato su un registro vero.
+
+## 🧠 Cosa sa fare lo scanner
+
+- **Legge HTML e JSON**, dalle vecchie tabelle alle app moderne
+- **Capisce i voti italiani**: `7+`, `6½`, `7/8`, `8-`, `Ottimo`, e quelli che non fanno media
+- **Capisce le date**: `12/11/2026`, `giovedì 3 dicembre`, `12 nov`, formati UTC
+- **Impara i codici**: scopre da solo che `tipo: 2` vuol dire "verifica"
+- **Non si inventa niente**: segnala i dati dubbi e le righe che non riesce a leggere
+
+## 🔒 Privacy
+
+- Il login avviene nella pagina ufficiale del registro
+- La mappa imparata descrive solo la struttura delle pagine, non voti, materie o testi
+- Sola lettura: niente viene modificato nel registro
+
+## 🛠️ Provalo
+
+Serve Java 21.
+
+```bash
+./gradlew :scanner:jvmTest
+```
+
+I test usano quattro registri finti molto diversi, con due studenti inventati ciascuno: lo scanner impara
+sul primo e deve leggere correttamente il secondo. Si rigenerano con `python3 tools/genera_registri_finti.py`.
+
+<details>
+<summary><b>Limiti noti</b></summary>
+
+- Servono almeno due voti (o due impegni) per imparare dove stanno
+- Non legge i voti in tabelle a griglia, con le materie in riga e le date in colonna
+- Non legge ancora assenze, argomenti delle lezioni e comunicazioni
+- `9/10` è ambiguo (nove su dieci, o fra 9 e 10?): resta da confermare
+
+</details>
+
+## 📁 Struttura
+
+```
+scanner/   il motore, in Kotlin Multiplatform
+tools/     generatore dei registri finti
+```
+
+---
+
+<div align="center">
+
+Fatto da **Matthias Peterlini**
+
+<sub>Progetto indipendente, non affiliato ai produttori dei registri elettronici.</sub>
+
+</div>
