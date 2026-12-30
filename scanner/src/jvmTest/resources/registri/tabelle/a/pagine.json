@@ -1,0 +1,22 @@
+[
+ {
+  "url": "https://tabelle.example/voti",
+  "contentType": "text/html; charset=utf-8",
+  "file": "0.html"
+ },
+ {
+  "url": "https://tabelle.example/agenda",
+  "contentType": "text/html; charset=utf-8",
+  "file": "1.html"
+ },
+ {
+  "url": "https://tabelle.example/argomenti",
+  "contentType": "text/html; charset=utf-8",
+  "file": "2.html"
+ },
+ {
+  "url": "https://tabelle.example/assenze",
+  "contentType": "text/html; charset=utf-8",
+  "file": "3.html"
+ }
+]

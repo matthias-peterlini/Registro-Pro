@@ -1,0 +1,22 @@
+[
+ {
+  "url": "https://api.example/v2/profilo",
+  "contentType": "application/json",
+  "file": "0.json"
+ },
+ {
+  "url": "https://api.example/v2/valutazioni",
+  "contentType": "application/json",
+  "file": "1.json"
+ },
+ {
+  "url": "https://api.example/v2/diario",
+  "contentType": "application/json",
+  "file": "2.json"
+ },
+ {
+  "url": "https://api.example/v2/lezioni",
+  "contentType": "application/json",
+  "file": "3.json"
+ }
+]

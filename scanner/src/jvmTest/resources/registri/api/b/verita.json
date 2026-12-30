@@ -1,0 +1,101 @@
+[
+ {
+  "kind": "GRADE",
+  "subject": "Fisica",
+  "date": "2026-11-10",
+  "raw": "4",
+  "value": 4,
+  "counts": true,
+  "text": "Cinematica"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Fisica",
+  "date": "2026-11-24",
+  "raw": "7-",
+  "value": 6.75,
+  "counts": true,
+  "text": "Recupero cinematica"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Filosofia",
+  "date": "2026-10-30",
+  "raw": "7½",
+  "value": 7.5,
+  "counts": true,
+  "text": "Platone"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Sistemi e reti",
+  "date": "2026-11-17",
+  "raw": "8+",
+  "value": 8.25,
+  "counts": true,
+  "text": "Subnetting"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Religione",
+  "date": "2026-11-06",
+  "raw": "Distinto",
+  "value": null,
+  "counts": false,
+  "text": ""
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Filosofia",
+  "date": "2026-11-27",
+  "raw": "6/7",
+  "value": 6.5,
+  "counts": true,
+  "text": "Aristotele"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Sistemi e reti",
+  "date": "2026-10-02",
+  "raw": "6",
+  "value": 6,
+  "counts": false,
+  "text": "Prova d'ingresso"
+ },
+ {
+  "kind": "TEST",
+  "subject": "Fisica",
+  "date": "2026-12-07",
+  "text": "Verifica sulla dinamica"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Filosofia",
+  "date": "2026-12-03",
+  "text": "Studiare da pag. 45 a pag. 60"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Fisica",
+  "date": "2026-12-03",
+  "text": "Portare il quaderno di laboratorio"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Sistemi e reti",
+  "date": "2026-12-15",
+  "text": "Finire lo schema di rete"
+ },
+ {
+  "kind": "TEST",
+  "subject": "Filosofia",
+  "date": "2027-01-12",
+  "text": "Interrogazione su Aristotele"
+ },
+ {
+  "kind": "EVENT",
+  "subject": null,
+  "date": "2026-12-10",
+  "text": "Uscita didattica al museo"
+ }
+]

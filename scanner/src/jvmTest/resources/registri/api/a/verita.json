@@ -1,0 +1,140 @@
+[
+ {
+  "kind": "GRADE",
+  "subject": "Matematica",
+  "date": "2026-11-12",
+  "raw": "7+",
+  "value": 7.25,
+  "counts": true,
+  "text": "Equazioni di secondo grado"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Matematica",
+  "date": "2026-10-08",
+  "raw": "6½",
+  "value": 6.5,
+  "counts": true,
+  "text": "Un po' incerta sulla teoria"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Matematica",
+  "date": "2026-09-28",
+  "raw": "5",
+  "value": 5,
+  "counts": false,
+  "text": "Test d'ingresso"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Italiano",
+  "date": "2026-11-20",
+  "raw": "8",
+  "value": 8,
+  "counts": true,
+  "text": "Analisi del testo"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Italiano",
+  "date": "2026-10-15",
+  "raw": "7/8",
+  "value": 7.5,
+  "counts": true,
+  "text": "Dante, canto I"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Storia",
+  "date": "2026-11-05",
+  "raw": "8-",
+  "value": 7.75,
+  "counts": true,
+  "text": "Il Trecento"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "TPSIT",
+  "date": "2026-11-18",
+  "raw": "9",
+  "value": 9,
+  "counts": true,
+  "text": "Laboratorio sui processi"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "TPSIT",
+  "date": "2026-10-21",
+  "raw": "10",
+  "value": 10,
+  "counts": true,
+  "text": "Codifica dei numeri"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Scienze motorie",
+  "date": "2026-11-03",
+  "raw": "Ottimo",
+  "value": null,
+  "counts": false,
+  "text": "Corsa di resistenza"
+ },
+ {
+  "kind": "GRADE",
+  "subject": "Inglese",
+  "date": "2026-11-25",
+  "raw": "6",
+  "value": 6,
+  "counts": true,
+  "text": ""
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Matematica",
+  "date": "2026-12-02",
+  "text": "Esercizi 12, 13 e 14 a pag. 87"
+ },
+ {
+  "kind": "TEST",
+  "subject": "Storia",
+  "date": "2026-12-03",
+  "text": "Verifica sul Trecento, capitoli 4 e 5"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Italiano",
+  "date": "2026-12-04",
+  "text": "Leggere il canto III e fare la parafrasi"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "Inglese",
+  "date": "2026-12-09",
+  "text": "Ripassare i verbi per la verifica"
+ },
+ {
+  "kind": "TEST",
+  "subject": "Matematica",
+  "date": "2026-12-11",
+  "text": "Compito in classe sulle disequazioni"
+ },
+ {
+  "kind": "TEST",
+  "subject": "TPSIT",
+  "date": "2026-12-14",
+  "text": "Interrogazione programmata, primo gruppo"
+ },
+ {
+  "kind": "HOMEWORK",
+  "subject": "TPSIT",
+  "date": "2026-12-10",
+  "text": "Completare la relazione di laboratorio"
+ },
+ {
+  "kind": "EVENT",
+  "subject": null,
+  "date": "2026-12-10",
+  "text": "Uscita didattica al museo"
+ }
+]
