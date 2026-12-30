@@ -40,6 +40,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var failed by mutableStateOf(false); private set
     var load by mutableStateOf<((String) -> Unit)?>(null)
 
+    /** La pagina sta ancora arrivando: con poca rete può volerci molto più di un paio di secondi. */
+    var loading = false; private set
     private var session = ScanSession()
     private var lastActivity = 0L
     private var job: Job? = null
@@ -50,7 +52,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun open(url: String, refresh: Boolean) {
-        stop(); session = ScanSession(); failed = false
+        stop(); session = ScanSession(); failed = false; loading = true
         screen = Screen.Browser(url, refresh)
     }
 
@@ -67,30 +69,41 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onMessage(raw: String, page: String) { lastActivity = now(); session.onMessage(raw, page) }
-    fun onPage(url: String) { lastActivity = now(); session.pageStarted(url) }
+    fun onPage(url: String) { loading = true; lastActivity = now(); session.pageStarted(url) }
+    fun onPageDone() { loading = false; lastActivity = now() }
+
+    private fun go(url: String): Boolean {
+        val open = load ?: return false
+        loading = true
+        open(url)
+        return true
+    }
 
     fun scan() { if (job?.isActive != true) job = viewModelScope.launch { run() } }
     fun stop() { job?.cancel(); job = null; progress = null }
 
-    /** Aspetta che la pagina smetta di caricare dati: 2 secondi di silenzio, 15 al massimo. */
+    /** Aspetta la pagina (un minuto al massimo) e poi 2 secondi senza nuovi dati (altri 15 al massimo). */
     private suspend fun settle() {
+        val asked = now()
+        while (loading && now() - asked < 60_000) delay(200)
         val start = now(); lastActivity = start
         while (now() - start < 15_000 && now() - lastActivity < 2_000) delay(200)
     }
 
     private suspend fun run() {
         failed = false
+        progress = "Guardo questa pagina…"
+        settle()
         if (session.needsLogin) { message = "Prima fai il login nel registro."; progress = null; return }
+        if (session.captures.isEmpty()) { message = "La pagina non si è ancora caricata: riprova fra poco."; progress = null; return }
         val s = session
         val url = (screen as? Screen.Browser)?.url ?: return
         val known = saved?.takeIf { !it.demo && Navigator.hostOf(it.startUrl) == Navigator.hostOf(url) }
-        progress = "Guardo questa pagina…"
-        delay(800)
         known?.let { s.enqueue(it.pages) }
         while (true) {
             val link = s.next() ?: break
             progress = if (link.text.isBlank()) "Controllo le tue pagine…" else "Apro “${link.text}”…"
-            load?.invoke(link.href) ?: break
+            if (!go(link.href)) break
             settle()
             if (s.needsLogin) { progress = null; message = "La sessione è scaduta: rifai il login e riprova."; return }
         }

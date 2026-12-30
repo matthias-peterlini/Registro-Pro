@@ -50,6 +50,7 @@ class RegisterWebView(context: Context, private val model: AppModel) : WebView(c
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; model.onPage(url) }
+        override fun onPageFinished(view: WebView, url: String) = model.onPageDone()
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { page = url }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
