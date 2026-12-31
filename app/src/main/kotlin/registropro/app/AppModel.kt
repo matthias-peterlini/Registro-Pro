@@ -10,7 +10,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import registropro.scanner.Anonymizer
@@ -21,7 +20,7 @@ import java.time.LocalDate
 
 sealed interface Screen {
     data object Welcome : Screen
-    data class Browser(val url: String, val refresh: Boolean) : Screen
+    data class Browser(val url: String, val scan: Scan) : Screen
     data class Confirm(val found: Saved, val unread: Int) : Screen
     data object Home : Screen
 }
@@ -29,8 +28,8 @@ sealed interface Screen {
 fun LocalDate.toDay() = Day(year, monthValue, dayOfMonth)
 
 class AppModel(app: Application) : AndroidViewModel(app) {
-    private val store = Store(app)
-    var saved by mutableStateOf(store.load()); private set
+    private val store = Store.get(app)
+    val saved get() = store.saved
     var screen by mutableStateOf<Screen>(if (saved != null) Screen.Home else Screen.Welcome); private set
     var message by mutableStateOf<String?>(null)
 
@@ -38,85 +37,67 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var progress by mutableStateOf<String?>(null); private set
     /** Ultima scansione senza risultati: si può condividere la struttura anonima. */
     var failed by mutableStateOf(false); private set
-    var load by mutableStateOf<((String) -> Unit)?>(null)
-
-    /** La pagina sta ancora arrivando: con poca rete può volerci molto più di un paio di secondi. */
-    var loading = false; private set
-    private var session = ScanSession()
-    private var lastActivity = 0L
     private var job: Job? = null
 
     fun connect(input: String) {
         val url = Navigator.normalize(input) ?: run { message = "Non sembra un link valido. Copialo dal browser."; return }
-        open(url, refresh = false)
+        open(url)
     }
 
-    private fun open(url: String, refresh: Boolean) {
-        stop(); session = ScanSession(); failed = false; loading = true
-        screen = Screen.Browser(url, refresh)
+    private fun open(url: String) {
+        stop(); failed = false
+        screen = Screen.Browser(url, Scan(notice = { message = it }, gone = {
+            back()
+            message = "La pagina del registro si è chiusa. Riaprila e riprova."
+        }))
     }
 
+    /** Aggiorna senza lasciare la schermata. */
     fun refresh() {
         val s = saved ?: return
         if (s.demo) return demo()
-        open(s.startUrl, refresh = true)
-        // Se la sessione è ancora valida parte da sola; se compare il login aspetta lo studente.
-        job = viewModelScope.launch {
-            progress = "Apro il registro…"
-            settle()
-            if (session.needsLogin || session.captures.isEmpty()) { progress = null; message = "Rifai il login, poi tocca Scansiona." } else run()
+        if (s.problem == Problem.LOGIN) return login()
+        viewModelScope.launch {
+            Updates.run(getApplication())
+            if (saved === s) message = "Il registro non risponde: riprova fra poco."
         }
     }
 
-    fun onMessage(raw: String, page: String) { lastActivity = now(); session.onMessage(raw, page) }
-    fun onPage(url: String) { loading = true; lastActivity = now(); session.pageStarted(url) }
-    fun onPageDone() { loading = false; lastActivity = now() }
-
-    private fun go(url: String): Boolean {
-        val open = load ?: return false
-        loading = true
-        open(url)
-        return true
+    /** All'apertura dell'app, se i dati hanno più di un quarto d'ora. */
+    fun onOpen() {
+        val s = saved ?: return
+        if (s.demo) return
+        Updates.schedule(getApplication())
+        val old = System.currentTimeMillis() - s.updatedAt > 15 * 60_000
+        if (screen == Screen.Home && old && s.problem != Problem.LOGIN) viewModelScope.launch { Updates.run(getApplication()) }
     }
+
+    /** Serve lo studente: login scaduto, oppure il registro ha cambiato forma. */
+    fun login() { saved?.let { open(it.startUrl) } }
 
     fun scan() { if (job?.isActive != true) job = viewModelScope.launch { run() } }
     fun stop() { job?.cancel(); job = null; progress = null }
 
-    /** Aspetta la pagina (un minuto al massimo) e poi 2 secondi senza nuovi dati (altri 15 al massimo). */
-    private suspend fun settle() {
-        val asked = now()
-        while (loading && now() - asked < 60_000) delay(200)
-        val start = now(); lastActivity = start
-        while (now() - start < 15_000 && now() - lastActivity < 2_000) delay(200)
-    }
-
     private suspend fun run() {
+        val browser = screen as? Screen.Browser ?: return
         failed = false
-        progress = "Guardo questa pagina…"
-        settle()
-        if (session.needsLogin) { message = "Prima fai il login nel registro."; progress = null; return }
-        if (session.captures.isEmpty()) { message = "La pagina non si è ancora caricata: riprova fra poco."; progress = null; return }
-        val s = session
-        val url = (screen as? Screen.Browser)?.url ?: return
-        val known = saved?.takeIf { !it.demo && Navigator.hostOf(it.startUrl) == Navigator.hostOf(url) }
-        known?.let { s.enqueue(it.pages) }
-        while (true) {
-            val link = s.next() ?: break
-            progress = if (link.text.isBlank()) "Controllo le tue pagine…" else "Apro “${link.text}”…"
-            if (!go(link.href)) break
-            settle()
-            if (s.needsLogin) { progress = null; message = "La sessione è scaduta: rifai il login e riprova."; return }
-        }
-        progress = "Metto in ordine…"
-        val today = LocalDate.now().toDay()
-        val out = withContext(Dispatchers.Default) { s.finish(Scanner(today), known?.map) }
+        val known = saved?.takeIf { !it.demo && Navigator.hostOf(it.startUrl) == Navigator.hostOf(browser.url) }
+        val result = browser.scan.run(known) { progress = it }
         progress = null
-        if (out.items.isEmpty()) { failed = true; return }
-        val lostGrades = known != null && known.items.any { it.isGrade } && out.items.none { it.isGrade }
-        if (lostGrades) { failed = true; message = "Questa volta non trovo i voti: tengo quelli di prima."; return }
-        val result = Saved(url, out.map, out.items, out.pages, System.currentTimeMillis())
-        if (known != null && !out.relearned) { keep(result); message = if (out.unread > 0) "Aggiornato, ma alcune righe non si leggono: controlla sul registro." else "Aggiornato." }
-        else screen = Screen.Confirm(result, out.unread)
+        if (screen !== browser) return
+        when (result) {
+            Scan.Result.NeedsLogin -> message = "Prima fai il login nel registro."
+            Scan.Result.NotLoaded -> message = "La pagina non si è ancora caricata: riprova fra poco."
+            Scan.Result.Nothing -> failed = true
+            is Scan.Result.Done -> {
+                val out = result.outcome
+                if (known != null && known.items.any { it.isGrade } && out.items.none { it.isGrade }) {
+                    failed = true; message = "Questa volta non trovo i voti: tengo quelli di prima."; return
+                }
+                val fresh = Saved(browser.url, out.map, out.items, out.pages, System.currentTimeMillis(), problem = Problem.PARTIAL.takeIf { out.unread > 0 })
+                if (known != null && !out.relearned) { keep(fresh); message = "Aggiornato." } else screen = Screen.Confirm(fresh, out.unread)
+            }
+        }
     }
 
     fun demo() {
@@ -136,25 +117,26 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     /** I dati non tornano: si torna al registro per aprire a mano la pagina giusta. */
     fun reject(s: Saved) {
         if (s.demo) { screen = Screen.Welcome; return }
-        open(s.startUrl, refresh = false)
+        open(s.startUrl)
         message = "Apri tu la pagina dei voti, poi tocca Scansiona."
     }
 
     private fun keep(s: Saved) {
-        if (!s.demo) runCatching { store.save(s) }.onFailure { message = "Non riesco a salvare i dati sul telefono." }
-        saved = s; screen = Screen.Home; session = ScanSession()
+        runCatching { store.save(s) }.onFailure { message = "Non riesco a salvare i dati sul telefono."; return }
+        CookieManager.getInstance().flush() // così l'accesso resta valido anche se Android chiude l'app
+        if (!s.demo) Updates.schedule(getApplication())
+        screen = Screen.Home
     }
 
-    fun back() { stop(); session = ScanSession(); screen = if (saved != null) Screen.Home else Screen.Welcome }
+    fun back() { stop(); screen = if (saved != null) Screen.Home else Screen.Welcome }
 
-    fun structure(): String = Anonymizer.describe(session.captures).take(90_000)
+    fun structure(): String = (screen as? Screen.Browser)?.let { Anonymizer.describe(it.scan.session.captures).take(90_000) }.orEmpty()
 
     fun disconnect() {
-        store.clear(); saved = null; stop()
+        stop(); store.clear()
+        Updates.cancel(getApplication())
         CookieManager.getInstance().removeAllCookies(null)
         WebStorage.getInstance().deleteAllData()
         screen = Screen.Welcome
     }
-
-    private fun now() = android.os.SystemClock.elapsedRealtime()
 }

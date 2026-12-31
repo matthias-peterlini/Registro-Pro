@@ -11,6 +11,8 @@ import registropro.app.ui.AppTheme
 class MainActivity : ComponentActivity() {
     private val model by viewModels<AppModel>()
 
+    override fun onStart() { super.onStart(); model.onOpen() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

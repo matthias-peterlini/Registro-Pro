@@ -44,6 +44,8 @@ class ScreensTest {
     @Test fun conferma() = shot("conferma") { Confirm(demo, 0, {}, {}) }
     @Test fun oggi() { shot("oggi") { Home(demo, {}, {}) }; compose.onNodeWithText("Media generale").assertExists() }
     @Test fun oggiScuro() = shot("oggi-scuro", dark = true) { Home(demo, {}, {}) }
+    @Test fun loginScaduto() = shot("login-scaduto") { Home(demo.copy(demo = false, problem = Problem.LOGIN, updatedAt = System.currentTimeMillis()), {}, {}) }
+    @Test fun aggiorna() = shot("aggiorna") { Home(demo.copy(demo = false), {}, {}, updating = true) }
     @Test fun voti() = shot("voti") { Home(demo, {}, {}, startTab = 1) }
     @Test fun agenda() = shot("agenda") { Home(demo, {}, {}, startTab = 2) }
     @Test fun materia() = shot("materia") { SubjectDetail("Matematica", demo.items.filter { it.isGrade && it.subject == "Matematica" }.reversed()) }
@@ -58,6 +60,22 @@ class ScreensTest {
         assertEquals(1, s.captures.size)
         s.onMessage("""{"type":"login"}""", "https://r.example/voti")
         assertTrue(s.needsLogin)
+    }
+
+    @Test fun inBackgroundNelDubbioRestanoIDatiDiPrima() {
+        fun done(items: List<registropro.scanner.Item>, relearned: Boolean = false, unread: Int = 0) =
+            Updates.combine(demo, Scan.Result.Done(ScanSession.Outcome(demo.map, items, listOf("p"), unread, relearned)), 99)
+        val less = demo.items.drop(1)
+        assertEquals(less to 99L, done(less).let { it.items to it.updatedAt })
+        assertEquals(null, done(less).problem)
+        assertEquals(Problem.PARTIAL, done(less, unread = 1).problem)
+        for (bad in listOf(done(less, relearned = true), done(demo.items.filter { it.isGrade }), done(demo.items.filter { !it.isGrade }), Updates.combine(demo, Scan.Result.Nothing, 99))) {
+            assertEquals(demo.items, bad.items)
+            assertEquals(demo.updatedAt, bad.updatedAt)
+            assertEquals(Problem.UNREADABLE, bad.problem)
+        }
+        assertEquals(demo.copy(problem = Problem.LOGIN), Updates.combine(demo, Scan.Result.NeedsLogin, 99))
+        assertEquals(demo, Updates.combine(demo, Scan.Result.NotLoaded, 99))
     }
 
     @Test fun laMappaNotaSiRiusaSeFunziona() {

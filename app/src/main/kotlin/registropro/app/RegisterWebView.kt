@@ -15,7 +15,7 @@ import registropro.scanner.Navigator
 
 /** La pagina ufficiale del registro. Solo https, nessun accesso ai file del telefono. */
 @SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
-class RegisterWebView(context: Context, private val model: AppModel) : WebView(context) {
+class RegisterWebView(context: Context, private val scan: Scan) : WebView(context) {
     private var page = ""
 
     init {
@@ -35,10 +35,10 @@ class RegisterWebView(context: Context, private val model: AppModel) : WebView(c
             // Il registro può usare domini che non conosciamo prima: si filtra per sito quando arriva il messaggio.
             WebViewCompat.addWebMessageListener(this, "registroProBridge", setOf("*")) { _, message, origin, _, _ ->
                 val from = Navigator.siteOf(origin.toString())
-                if (from != null && from == Navigator.siteOf(page)) message.data?.let { model.onMessage(it, page) }
+                if (from != null && from == Navigator.siteOf(page)) message.data?.let { scan.onMessage(it, page) }
             }
             WebViewCompat.addDocumentStartJavaScript(this, context.assets.open("cattura.js").bufferedReader().readText(), setOf("*"))
-        } else model.message = "Aggiorna “Android System WebView” dal Play Store: questa versione è troppo vecchia."
+        } else scan.onNotice("Aggiorna “Android System WebView” dal Play Store: questa versione è troppo vecchia.")
     }
 
     private inner class Client : WebViewClient() {
@@ -46,23 +46,22 @@ class RegisterWebView(context: Context, private val model: AppModel) : WebView(c
             val url = request.url
             if (url.scheme == "https" || !request.isForMainFrame) return false
             if (url.scheme == "http") view.loadUrl(url.buildUpon().scheme("https").build().toString())
-            else model.message = "Questo link apre un'altra app, qui non si può."
+            else scan.onNotice("Questo link apre un'altra app, qui non si può.")
             return true
         }
 
-        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; model.onPage(url) }
-        override fun onPageFinished(view: WebView, url: String) = model.onPageDone()
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; scan.onPage(url) }
+        override fun onPageFinished(view: WebView, url: String) = scan.onPageDone()
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { page = url }
 
         /** Senza questo, se Android chiude la pagina per liberare memoria si porta dietro tutta l'app. */
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            model.back()
-            model.message = "La pagina del registro si è chiusa. Riaprila e riprova."
+            scan.onClosed()
             return true
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame) model.message = "La pagina non si apre: controlla il link e la connessione."
+            if (request.isForMainFrame) scan.onNotice("La pagina non si apre: controlla il link e la connessione.")
         }
     }
 }

@@ -49,6 +49,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import registropro.app.Problem
 import registropro.app.R
 import registropro.app.Saved
 import registropro.app.isGrade
@@ -67,7 +68,7 @@ private val Tabs = listOf("Oggi" to R.drawable.ic_today, "Voti" to R.drawable.ic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, startTab: Int = 0) {
+fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, login: () -> Unit = {}, updating: Boolean = false, startTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     var subject by rememberSaveable { mutableStateOf<String?>(null) }
     var askDisconnect by rememberSaveable { mutableStateOf(false) }
@@ -78,10 +79,12 @@ fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, startTab: In
             TopAppBar(title = {
                 Column {
                     Text(Tabs[tab].first, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(if (saved.demo) "Dati inventati" else "Aggiornato ${updated(saved.updatedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (updating) "Aggiorno…" else if (saved.demo) "Dati inventati" else "Aggiornato ${updated(saved.updatedAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }, actions = {
-                FilledTonalIconButton(refresh) { Icon(painterResource(R.drawable.ic_refresh), "Aggiorna") }
+                FilledTonalIconButton(refresh, enabled = !updating) {
+                    if (updating) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Icon(painterResource(R.drawable.ic_refresh), "Aggiorna")
+                }
                 IconButton({ askDisconnect = true }) { Icon(painterResource(R.drawable.ic_leave), "Scollega il registro") }
             })
         },
@@ -91,12 +94,15 @@ fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, startTab: In
             }
         },
     ) { pad ->
-        val list = Modifier.fillMaxSize().padding(pad)
+        val list = Modifier.fillMaxSize()
         val space = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+        Column(Modifier.fillMaxSize().padding(pad)) {
+        saved.problem?.let { ProblemCard(it, login) }
         when (tab) {
             0 -> LazyColumn(list, contentPadding = space, verticalArrangement = Arrangement.spacedBy(10.dp)) { today(grades, work) }
             1 -> LazyColumn(list, contentPadding = space, verticalArrangement = Arrangement.spacedBy(10.dp)) { subjects(grades) { subject = it } }
             else -> Agenda(work, list, space)
+        }
         }
     }
     subject?.let { s ->
@@ -107,6 +113,19 @@ fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, startTab: In
         dismissButton = { TextButton({ askDisconnect = false }) { Text("Annulla") } },
         title = { Text("Scollegare il registro?") }, text = { Text("Voti, compiti e accesso vengono cancellati da questo telefono. Sul registro non cambia nulla.") })
 }
+
+@Composable
+private fun ProblemCard(p: Problem, open: () -> Unit) =
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer) {
+        Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(when (p) {
+                Problem.LOGIN -> "Il registro chiede di nuovo il login. Intanto vedi gli ultimi dati."
+                Problem.UNREADABLE -> "Non riesco ad aggiornare: il registro sembra cambiato."
+                Problem.PARTIAL -> "Alcune righe non si leggono: controlla sul registro."
+            }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            TextButton(open) { Text(if (p == Problem.LOGIN) "Accedi" else "Apri", color = MaterialTheme.colorScheme.onTertiaryContainer) }
+        }
+    }
 
 private fun LazyListScope.today(grades: List<Item>, work: List<Item>) {
     val now = LocalDate.now()

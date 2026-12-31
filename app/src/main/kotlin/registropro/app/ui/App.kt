@@ -55,6 +55,7 @@ import registropro.app.AppModel
 import registropro.app.RegisterWebView
 import registropro.app.Saved
 import registropro.app.Screen
+import registropro.app.Updates
 import registropro.app.isGrade
 import registropro.scanner.Navigator
 
@@ -68,7 +69,7 @@ fun App(model: AppModel) {
                 Screen.Welcome -> Welcome(model::connect, model::demo)
                 is Screen.Browser -> Browser(model, s)
                 is Screen.Confirm -> Confirm(s.found, s.unread, { model.confirm(s.found) }, { model.reject(s.found) })
-                Screen.Home -> model.saved?.let { Home(it, model::refresh, model::disconnect) }
+                Screen.Home -> model.saved?.let { Home(it, model::refresh, model::disconnect, model::login, Updates.running) }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 84.dp))
         }
@@ -100,10 +101,10 @@ fun Welcome(connect: (String) -> Unit, demo: () -> Unit) {
 @Composable
 private fun Browser(model: AppModel, s: Screen.Browser) {
     val context = LocalContext.current
-    val web = remember(s) { RegisterWebView(context, model).apply { loadUrl(s.url) } }
+    val web = remember(s) { RegisterWebView(context, s.scan).apply { loadUrl(s.url) } }
     DisposableEffect(web) {
-        model.load = web::loadUrl
-        onDispose { model.load = null; web.stopLoading(); web.destroy() }
+        s.scan.load = web::loadUrl
+        onDispose { s.scan.load = null; web.stopLoading(); web.destroy() }
     }
     BackHandler { if (model.progress != null) model.stop() else if (web.canGoBack()) web.goBack() else model.back() }
     Scaffold(

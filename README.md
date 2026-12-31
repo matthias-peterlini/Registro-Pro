@@ -60,6 +60,7 @@ flowchart LR
 
 - **Trova da sola le pagine**: dopo il login segue i link di voti e agenda, mai quelli che modificano qualcosa
 - **Ti chiede conferma** prima di fidarsi di quello che ha letto
+- **Si aggiorna da sola** in background, finché l'accesso al registro è valido
 - **Oggi**: media, prossima verifica, compiti in arrivo e ultimi voti
 - **Che voto mi serve?** Scegli la media che vuoi e ti dice quanto prendere
 - **Tema chiaro e scuro**
