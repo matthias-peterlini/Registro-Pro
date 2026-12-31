@@ -1,8 +1,12 @@
 package registropro.app
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import registropro.scanner.Capture
+import registropro.scanner.Field
 import registropro.scanner.Item
 import registropro.scanner.Kind
 import registropro.scanner.Link
@@ -27,6 +31,12 @@ class ScanSession {
     var needsLogin = false
         private set
 
+    /** L'ultimo campo toccato durante la guida, con un contatore per distinguere due tocchi uguali. */
+    var picked by mutableStateOf<Pair<Field, Int>?>(null)
+        private set
+    /** La pagina con i campi indicati dallo studente. */
+    var example by mutableStateOf<Capture?>(null)
+
     /** I messaggi arrivano da una pagina web: dati non fidati, quindi formato e dimensioni si controllano. */
     fun onMessage(raw: String, page: String) {
         if (raw.length > 7_000_000) return
@@ -41,6 +51,8 @@ class ScanSession {
                 }
             }
             "json" -> add(page, Capture(m.url, "application/json", m.body))
+            "picked" -> picked = runCatching { Field.valueOf(m.body) }.getOrNull()?.let { it to (picked?.second ?: 0) + 1 }
+            "example" -> example = Capture(m.url, "text/html", m.body)
         }
     }
 
@@ -61,7 +73,7 @@ class ScanSession {
         }
     }
 
-    class Outcome(val map: RegisterMap, val items: List<Item>, val pages: List<String>, val unread: Int, val relearned: Boolean)
+    class Outcome(val map: RegisterMap, val items: List<Item>, val pages: List<String>, val unread: Int, val relearned: Boolean, val sources: List<String> = emptyList())
 
     /** Usa la mappa già nota se funziona ancora, altrimenti ne impara una nuova. */
     fun finish(scanner: Scanner, known: RegisterMap?): Outcome {
@@ -70,12 +82,13 @@ class ScanSession {
         var result = scanner.read(map, all)
         var relearned = known == null
         if (known != null && (result.items.isEmpty() || result.missing.isNotEmpty() || result.broken.isNotEmpty())) {
-            val fresh = scanner.learn(all)
+            val fresh = scanner.learn(all).copy(taught = known.taught)
             val again = scanner.read(fresh, all)
             if (again.items.size > result.items.size) { map = fresh; result = again; relearned = true }
         }
         val pages = seen.values.groupBy { it.page }.filter { (_, v) -> scanner.read(map, v.map { it.capture }).items.isNotEmpty() }.keys.toList()
-        return Outcome(map, result.items, pages, result.unread, relearned)
+        val sources = seen.values.filter { scanner.read(map, listOf(it.capture)).items.isNotEmpty() }.map { it.capture.url }.distinct()
+        return Outcome(map, result.items, pages, result.unread, relearned, sources)
     }
 
     private companion object { val json = Json { ignoreUnknownKeys = true } }

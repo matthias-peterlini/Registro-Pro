@@ -26,6 +26,8 @@ data class Saved(
     val updatedAt: Long,
     val demo: Boolean = false,
     val problem: Problem? = null,
+    /** Indirizzi da cui sono arrivati i dati: si possono riscaricare senza aprire il sito. */
+    val sources: List<String> = emptyList(),
 )
 
 /** Unico per tutta l'app: lo usano le schermate e gli aggiornamenti in background. */

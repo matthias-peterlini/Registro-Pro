@@ -41,6 +41,9 @@ class RegisterWebView(context: Context, private val scan: Scan) : WebView(contex
         } else scan.onNotice("Aggiorna “Android System WebView” dal Play Store: questa versione è troppo vecchia.")
     }
 
+    /** Comandi della guida: [command] è "pick('TEXT')", "send()" o "stop()". */
+    fun guide(command: String) = evaluateJavascript("window.__registroProGuida && window.__registroProGuida.$command", null)
+
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url

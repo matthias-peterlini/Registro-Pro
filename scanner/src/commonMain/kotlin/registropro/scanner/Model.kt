@@ -19,6 +19,7 @@ data class Item(
     val gradeValue: Double? = null,
     val countsForAverage: Boolean = true,
     val confidence: Double,
+    val teacher: String? = null,
 ) {
     /** Se è true l'app deve chiedere conferma invece di mostrarlo come certo. */
     val needsCheck get() = confidence < 0.7
@@ -41,7 +42,7 @@ data class Rule(
 )
 
 @Serializable
-data class RegisterMap(val version: Int = 1, val rules: List<Rule>)
+data class RegisterMap(val version: Int = 1, val rules: List<Rule>, val taught: List<Taught> = emptyList())
 
 class ScanResult(
     val items: List<Item>,

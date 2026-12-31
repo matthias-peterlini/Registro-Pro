@@ -44,7 +44,11 @@ class Scanner(today: Day) {
             unread += total - ok
             if (ok < total * 0.7) broken += rule
         }
-        return ScanResult(dedupe(batches), missing, broken, unread)
+        // Quello che lo studente ha insegnato a mano vale più di quello indovinato.
+        val taught = dedupe(map.taught.flatMap { rule -> captures.map { Teach.read(rule, it, dates) } })
+        val kinds = map.taught.mapTo(HashSet()) { it.kind }
+        val guessed = dedupe(batches).filter { g -> g.kind !in kinds && taught.none { it.date == g.date && it.kind != Kind.GRADE && g.kind != Kind.GRADE && it.text == g.text } }
+        return ScanResult((guessed + taught).sortedBy { it.date }, missing, broken, unread)
     }
 
     private fun merge(groups: List<Group>) = groups.groupBy { it.locator }.map { (k, v) ->

@@ -44,6 +44,33 @@
   }
   window.__registroPro = snapshot;
 
+  // Guida: lo studente indica un campo toccandolo. Il tocco non deve aprire né fare nulla sul sito.
+  var picking = null;
+  function unmark(field) {
+    var old = document.querySelectorAll(field ? '[data-rp="' + field + '"]' : '[data-rp]');
+    Array.prototype.forEach.call(old, function (e) { e.removeAttribute('data-rp'); e.style.outline = ''; });
+  }
+  function block(e) {
+    if (!picking) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.type !== 'click') return;
+    var t = e.target.nodeType === 1 ? e.target : e.target.parentElement;
+    if (!t || t === document.body || t === document.documentElement) return;
+    unmark(picking);
+    t.setAttribute('data-rp', picking);
+    t.style.outline = '3px solid #6750a4';
+    var field = picking;
+    picking = null;
+    post({ type: 'picked', url: location.href, body: field });
+  }
+  ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach(function (n) { window.addEventListener(n, block, true); });
+  window.__registroProGuida = {
+    pick: function (field) { picking = field; },
+    stop: function () { picking = null; unmark(); },
+    send: function () { picking = null; if (document.querySelector('input[type=password]')) return; post({ type: 'example', url: location.href, body: document.documentElement.outerHTML }); unmark(); }
+  };
+
   var timer = 0;
   function later() { clearTimeout(timer); timer = setTimeout(snapshot, 700); }
   function start() {

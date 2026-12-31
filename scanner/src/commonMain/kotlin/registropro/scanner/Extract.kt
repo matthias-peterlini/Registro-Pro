@@ -100,7 +100,7 @@ internal class Extractor(private val dates: Dates) {
 
         private fun visit(e: Element, parentPath: String, pageTopic: Topic?) {
             if (e.tagName() in SKIP) return
-            val path = if (parentPath.isEmpty()) sig(e) else "$parentPath>${sig(e)}"
+            val path = if (parentPath.isEmpty()) signature(e) else "$parentPath>${signature(e)}"
             if (e.tagName() !in INLINE && e.tagName() != "body") record(e, path, pageTopic)
             e.children().forEach { visit(it, path, pageTopic) }
         }
@@ -125,7 +125,7 @@ internal class Extractor(private val dates: Dates) {
             for (a in listOf("title", "aria-label")) if (e.hasAttr(a)) clean(e.attr(a)).ifEmpty { null }?.let { out["$key@$a"] = it }
             val seen = HashMap<String, Int>()
             e.children().filter { it.tagName() !in SKIP }.forEach { child ->
-                val s = sig(child)
+                val s = signature(child)
                 val n = seen.getOrElse(s) { 0 }
                 seen[s] = n + 1
                 collect(child, "$key/$s" + if (n > 0) "[$n]" else "", out)
@@ -137,11 +137,11 @@ internal class Extractor(private val dates: Dates) {
             val headings = mutableListOf<String>()
             var at: Element? = e
             while (at != null && at.tagName() != "body") {
-                val mine = sig(at)
+                val mine = signature(at)
                 var prev = at.previousElementSibling()
                 var steps = 0
                 while (prev != null && steps++ < 300) {
-                    if (sig(prev) != mine) {
+                    if (signature(prev) != mine) {
                         val text = clean(prev.text())
                         val heading = prev.tagName() in HEADINGS
                         if (text.length in 1..60 && (heading || prev.children().isEmpty())) { // mai un riquadro intero
@@ -165,22 +165,9 @@ internal class Extractor(private val dates: Dates) {
                     ?.children()?.map { Labels.normalize(it.text()) }.orEmpty()
             }
         }
-
-        private fun sig(e: Element): String {
-            // Solo la prima classe "stabile": quelle con molte cifre cambiano a ogni pubblicazione o contengono id.
-            if (e.tagName() == "tr" || e.tagName() == "td") return e.tagName()
-            val cls = e.classNames().firstOrNull { it.length in 1..30 && !Regex("\\d{3}").containsMatchIn(it) && !LOOK.matches(it.lowercase()) }
-            return e.tagName() + if (cls != null) ".$cls" else ""
-        }
     }
 
     private companion object {
-        /** Classi d'aspetto: cambiano da riga a riga (voto verde o rosso), quindi non dicono dove sta un dato. */
-        val LOOK = Regex(
-            "(?:(?:text|bg|is|color|colore)-?)?(?:green|red|blue|yellow|orange|gr[ea]y|black|white|purple|verde|ross[oa]|blu|giall[oa]|arancio(?:ne)?|grigi[oa]|ner[oa]|" +
-                "success|danger|warning|info|muted|primary|secondary|odd|even|pari|dispari|first|last|active|attiv[oa]|selected|new|nuov[oa]|" +
-                "positiv[oa]|negativ[oa]|insufficiente|sufficiente)",
-        )
         val SKIP = setOf("script", "style", "noscript", "nav", "head", "svg", "select", "template")
         val INLINE = setOf("b", "i", "em", "strong", "small", "a", "br", "td", "th", "table", "tbody", "thead", "html")
         val HEADINGS = setOf("h1", "h2", "h3", "h4", "h5", "h6", "dt", "caption", "legend", "summary", "header")
@@ -202,4 +189,19 @@ internal object Labels {
     ).map { (k, v) -> k to Regex(v) }
 
     fun normalize(s: String) = s.trim().lowercase().let { t -> WORDS.firstOrNull { it.second.containsMatchIn(t) }?.first ?: "?" }
+}
+
+/** Classi d'aspetto: cambiano da riga a riga (voto verde o rosso), quindi non dicono dove sta un dato. */
+private val LOOK = Regex(
+    "(?:(?:text|bg|is|color|colore)-?)?(?:green|red|blue|yellow|orange|gr[ea]y|black|white|purple|verde|ross[oa]|blu|giall[oa]|arancio(?:ne)?|grigi[oa]|ner[oa]|" +
+        "success|danger|warning|info|muted|primary|secondary|odd|even|pari|dispari|first|last|active|attiv[oa]|selected|new|nuov[oa]|" +
+        "positiv[oa]|negativ[oa]|insufficiente|sufficiente)",
+)
+
+/** Il nome strutturale di un elemento: tag e prima classe stabile. */
+internal fun signature(e: Element): String {
+    // Solo la prima classe "stabile": quelle con molte cifre cambiano a ogni pubblicazione o contengono id.
+    if (e.tagName() == "tr" || e.tagName() == "td") return e.tagName()
+    val cls = e.classNames().firstOrNull { it.length in 1..30 && !Regex("\\d{3}").containsMatchIn(it) && !LOOK.matches(it.lowercase()) }
+    return e.tagName() + if (cls != null) ".$cls" else ""
 }

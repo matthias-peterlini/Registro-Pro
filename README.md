@@ -60,7 +60,9 @@ flowchart LR
 
 - **Trova da sola le pagine**: dopo il login segue i link di voti e agenda, mai quelli che modificano qualcosa
 - **Ti chiede conferma** prima di fidarsi di quello che ha letto
-- **Si aggiorna da sola** in background, finché l'accesso al registro è valido
+- **Si aggiorna da sola** in background, finché l'accesso al registro è valido: dove può riscarica solo i dati, senza ridisegnare il sito
+- **Ti avvisa** quando c'è un voto, un compito o una verifica nuova (Android decide l'orario esatto, di solito entro qualche decina di minuti)
+- **Insegnami dove guardare**: se non capisce il tuo registro, tocchi un esempio (testo, materia, data, insegnante) e legge tutte le righe simili
 - **Oggi**: media, prossima verifica, compiti in arrivo e ultimi voti
 - **Che voto mi serve?** Scegli la media che vuoi e ti dice quanto prendere
 - **Tema chiaro e scuro**

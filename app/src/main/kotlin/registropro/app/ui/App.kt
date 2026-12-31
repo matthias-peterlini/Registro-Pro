@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import registropro.app.AppModel
+import registropro.app.Guide
 import registropro.app.RegisterWebView
 import registropro.app.Saved
 import registropro.app.Screen
@@ -62,14 +63,16 @@ import registropro.scanner.Navigator
 @Composable
 fun App(model: AppModel) {
     val snack = remember { SnackbarHostState() }
+    AskNotifications(model.saved?.demo == false && model.screen == Screen.Home)
     LaunchedEffect(model.message) { model.message?.let { model.message = null; snack.showSnackbar(it) } }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box {
             when (val s = model.screen) {
                 Screen.Welcome -> Welcome(model::connect, model::demo)
                 is Screen.Browser -> Browser(model, s)
+                is Screen.Check -> Check(s.kind, s.read, { model.confirm(s.found) }, { model.reject(s.found) })
                 is Screen.Confirm -> Confirm(s.found, s.unread, { model.confirm(s.found) }, { model.reject(s.found) })
-                Screen.Home -> model.saved?.let { Home(it, model::refresh, model::disconnect, model::login, Updates.running) }
+                Screen.Home -> model.saved?.let { Home(it, model::refresh, model::disconnect, model::login, Updates.running, teach = model::teach) }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(bottom = 84.dp))
         }
@@ -106,7 +109,9 @@ private fun Browser(model: AppModel, s: Screen.Browser) {
         s.scan.load = web::loadUrl
         onDispose { s.scan.load = null; web.stopLoading(); web.destroy() }
     }
-    BackHandler { if (model.progress != null) model.stop() else if (web.canGoBack()) web.goBack() else model.back() }
+    val guide = model.guide
+    GuideEffects(model, s, web)
+    BackHandler { if (guide != null) { web.guide("stop()"); model.guide = null } else if (model.progress != null) model.stop() else if (web.canGoBack()) web.goBack() else model.back() }
     Scaffold(
         topBar = {
             TopAppBar(title = { Text(Navigator.hostOf(s.url).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
@@ -116,7 +121,8 @@ private fun Browser(model: AppModel, s: Screen.Browser) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp), Arrangement.spacedBy(12.dp)) {
                     val progress = model.progress
-                    if (progress != null) {
+                    if (guide != null) GuideBar(guide, { model.guide = it }, { web.guide("stop()"); model.guide = null }, web::guide)
+                    else if (progress != null) {
                         Text(progress, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         LinearProgressIndicator(Modifier.fillMaxWidth())
                         OutlinedButton(model::stop, Modifier.fillMaxWidth()) { Text("Ferma") }
@@ -124,6 +130,7 @@ private fun Browser(model: AppModel, s: Screen.Browser) {
                         Text(if (model.failed) "Qui non trovo voti o compiti. Apri tu la pagina giusta e riprova." else "Fai il login. Quando sei dentro, tocca Scansiona.",
                             style = MaterialTheme.typography.bodyMedium)
                         Button(model::scan, Modifier.fillMaxWidth().height(52.dp)) { Text("Scansiona") }
+                        OutlinedButton({ model.guide = Guide() }, Modifier.fillMaxWidth()) { Text("Insegnami dove guardare") }
                         if (model.failed) TextButton({
                             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, model.structure())
                             context.startActivity(Intent.createChooser(send, "Condividi la struttura anonima"))

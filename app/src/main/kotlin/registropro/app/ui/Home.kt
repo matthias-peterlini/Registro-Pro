@@ -68,7 +68,7 @@ private val Tabs = listOf("Oggi" to R.drawable.ic_today, "Voti" to R.drawable.ic
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, login: () -> Unit = {}, updating: Boolean = false, startTab: Int = 0) {
+fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, login: () -> Unit = {}, updating: Boolean = false, startTab: Int = 0, teach: () -> Unit = {}) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
     var subject by rememberSaveable { mutableStateOf<String?>(null) }
     var askDisconnect by rememberSaveable { mutableStateOf(false) }
@@ -100,8 +100,8 @@ fun Home(saved: Saved, refresh: () -> Unit, disconnect: () -> Unit, login: () ->
         saved.problem?.let { ProblemCard(it, login) }
         when (tab) {
             0 -> LazyColumn(list, contentPadding = space, verticalArrangement = Arrangement.spacedBy(10.dp)) { today(grades, work) }
-            1 -> LazyColumn(list, contentPadding = space, verticalArrangement = Arrangement.spacedBy(10.dp)) { subjects(grades) { subject = it } }
-            else -> Agenda(work, list, space)
+            1 -> LazyColumn(list, contentPadding = space, verticalArrangement = Arrangement.spacedBy(10.dp)) { subjects(grades) { subject = it }; if (!saved.demo) item { TeachLink(teach) } }
+            else -> Agenda(work, list, space, teach.takeIf { !saved.demo })
         }
         }
     }
@@ -157,7 +157,7 @@ private fun LazyListScope.subjects(grades: List<Item>, open: (String) -> Unit) {
 }
 
 @Composable
-private fun Agenda(work: List<Item>, modifier: Modifier, space: PaddingValues) {
+private fun Agenda(work: List<Item>, modifier: Modifier, space: PaddingValues, teach: (() -> Unit)?) {
     var onlyTests by rememberSaveable { mutableStateOf(false) }
     val now = LocalDate.now()
     val days = work.filter { !it.date.local().isBefore(now) && (!onlyTests || it.kind == Kind.TEST) }.groupBy { it.date }
@@ -168,8 +168,12 @@ private fun Agenda(work: List<Item>, modifier: Modifier, space: PaddingValues) {
             item { SectionTitle(dayName(day, now)) }
             items(list) { WorkRow(it, showDate = false) }
         }
+        if (teach != null) item { TeachLink(teach) }
     }
 }
+
+@Composable
+private fun TeachLink(teach: () -> Unit) = TextButton(teach, Modifier.fillMaxWidth()) { Text("Manca qualcosa? Insegnami dove guardare") }
 
 @Composable
 private fun AverageCard(grades: List<Item>) {
@@ -241,7 +245,7 @@ fun GradeRow(g: Item, showSubject: Boolean) = RowCard {
     Column(Modifier.weight(1f)) {
         val title = if (showSubject) pretty(g.subject ?: NO_SUBJECT) else g.text.ifBlank { "Voto" }
         Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        val notes = listOfNotNull(shortDate(g.date), g.text.takeIf { showSubject && it.isNotBlank() }, "non fa media".takeIf { !g.countsForAverage }, CHECK.takeIf { g.needsCheck })
+        val notes = listOfNotNull(shortDate(g.date), g.text.takeIf { showSubject && it.isNotBlank() }, g.teacher, "non fa media".takeIf { !g.countsForAverage }, CHECK.takeIf { g.needsCheck })
         Text(notes.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -252,7 +256,7 @@ fun WorkRow(w: Item, showDate: Boolean) = RowCard {
     Box(Modifier.size(12.dp).clip(CircleShape).background(if (test) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary))
     Column(Modifier.weight(1f)) {
         val kind = when (w.kind) { Kind.TEST -> "Verifica"; Kind.HOMEWORK -> "Compito"; else -> "Evento" }
-        val top = listOfNotNull(w.subject?.let(::pretty), kind, shortDate(w.date).takeIf { showDate }, CHECK.takeIf { w.needsCheck })
+        val top = listOfNotNull(w.subject?.let(::pretty), kind, w.teacher, shortDate(w.date).takeIf { showDate }, CHECK.takeIf { w.needsCheck })
         Text(top.joinToString(" · "), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(w.text, style = MaterialTheme.typography.bodyLarge)
     }

@@ -21,6 +21,8 @@ import registropro.app.ui.Home
 import registropro.app.ui.SubjectDetail
 import registropro.app.ui.Welcome
 import registropro.scanner.Capture
+import registropro.scanner.Field
+import registropro.scanner.Kind
 import registropro.scanner.Scanner
 import java.time.LocalDate
 
@@ -49,6 +51,39 @@ class ScreensTest {
     @Test fun voti() = shot("voti") { Home(demo, {}, {}, startTab = 1) }
     @Test fun agenda() = shot("agenda") { Home(demo, {}, {}, startTab = 2) }
     @Test fun materia() = shot("materia") { SubjectDetail("Matematica", demo.items.filter { it.isGrade && it.subject == "Matematica" }.reversed()) }
+
+    @Test fun guidaCompiti() = shot("guida") { registropro.app.ui.GuideBar(Guide(Kind.HOMEWORK, step = 4), {}, {}, {}) }
+    @Test fun guidaScelta() = shot("guida-scelta") { registropro.app.ui.GuideBar(Guide(), {}, {}, {}) }
+    @Test fun controlloGuida() = shot("guida-controllo") { registropro.app.ui.Check(Kind.HOMEWORK, demo.items.filter { !it.isGrade }.map { it.copy(teacher = "Prof. Bianchi") }, {}, {}) }
+
+    @Test fun laGuidaAvanzaSoloColCampoAtteso() {
+        var g = Guide(Kind.HOMEWORK).next()
+        assertEquals(g, g.picked(Field.DATE))
+        g = g.picked(Field.TEXT).next().picked(Field.DATE).next()
+        assertTrue(g.finished)
+    }
+
+    @Test fun aggiornamentoDirettoSoloSeTuttoTorna() {
+        val page = Demo.page(today)
+        val saved = demo.copy(demo = false, sources = listOf(Demo.URL))
+        assertEquals(99L, Direct.update(saved, { page }, 99)?.updatedAt)
+        assertEquals(null, Direct.update(saved, { null }, 99))
+        assertEquals(null, Direct.update(saved, { Capture(Demo.URL, "text/html", "<input type=password>") }, 99))
+        assertEquals(null, Direct.update(saved.copy(sources = listOf("https://altro.example/x")), { page }, 99))
+    }
+
+    @Test fun novitaSoloQuelleNuove() {
+        assertEquals(emptyList<Any>(), Updates.news(demo.items, demo.items))
+        assertEquals(listOf(demo.items[0]), Updates.news(demo.items.drop(1), demo.items))
+    }
+
+    @Test fun laNotificaArriva() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        Notifications.show(app, demo.items.take(2))
+        val manager = app.getSystemService(android.app.NotificationManager::class.java)
+        assertEquals(2, org.robolectric.Shadows.shadowOf(manager).allNotifications.size)
+    }
 
     @Test fun laSessioneSegueILinkEIgnoraGliAltri() {
         val s = ScanSession()
